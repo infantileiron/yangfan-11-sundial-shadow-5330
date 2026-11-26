@@ -24,13 +24,15 @@
   ],
   "columns": [
     {"key":"sample_id","label":"影线测点","type":"text"},
-    {"key":"split","label":"测次","type":"text","choices":["标定","留出","待放样"]},
+    {"key":"split","label":"测次","type":"text","choices":["标定","留出","待放样","复测"]},
     {"key":"minute","label":"模拟分钟","type":"number","min":0,"max":1439},
     {"key":"azimuth_deg","label":"转台刻度角（°）","type":"number","min":0,"max":360},
     {"key":"pitch_deg","label":"灯臂俯仰（°）","type":"number","min":-8,"max":8},
-    {"key":"reference_deg","label":"参考方位角（°）","type":"number","min":0,"max":360,"optional":true}
+    {"key":"reference_deg","label":"参考方位角（°）","type":"number","min":0,"max":360,"optional":true},
+    {"key":"trip_id","label":"测量趟次","type":"text","max_length":80,"optional":true,"aliases":["survey_id","pass_id","measurement_id","trip","趟次","测量趟次"]},
+    {"key":"batch_id","label":"测量/复测批次","type":"text","max_length":80,"optional":true,"aliases":["retest_batch","retest_batch_id","batch_no","batch","survey_batch","复测批次","批次"]}
   ],
-  "parameter": {"key":"retape_deg","label":"返校阈值（°）","default":2.5,"min":0.2,"max":10,"step":0.1,"description":"绝对修正量达到阈值的影线进入返校，其余先按修正角放样。"},
+  "parameter": {"key":"retape_deg","label":"返校/误差限（°）","default":2.5,"min":0.2,"max":10,"step":0.1,"description":"绝对修正量达到阈值的影线进入返校；方位段内任一留出误差超过该值时，该段不可签发。"},
   "result_columns": [
     {"key":"sample_id","label":"影线测点"},
     {"key":"clock","label":"模拟时刻"},
@@ -38,7 +40,15 @@
     {"key":"corrected_deg","label":"影线方位角（°）"},
     {"key":"correction_deg","label":"最短修正量（°）"},
     {"key":"crosses_north","label":"跨正北"},
-    {"key":"decision","label":"放样动作"}
+    {"key":"decision","label":"放样动作"},
+    {"key":"segment","label":"方位段"},
+    {"key":"segment_name","label":"方位段名称"},
+    {"key":"segment_status","label":"段核验状态"},
+    {"key":"retest_batch","label":"该段复测批次"},
+    {"key":"batch_id","label":"复测批次编号"},
+    {"key":"retest_batch_id","label":"复测批次标识"},
+    {"key":"方位段","label":"方位段"},
+    {"key":"复测批次","label":"各段所据复测批次"}
   ],
   "chart": {"key":"correction_deg","label":"最短影线修正量（°）"},
   "verification": {

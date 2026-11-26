@@ -21,6 +21,15 @@
 
 以 sin(2πm/1440)、cos(2πm/1440) 编码模拟分钟；同时以正弦和余弦编码转台方位角，并拼接灯臂俯仰。以参考角至刻度角的最短有符号差为目标，训练集拟合标准化及固定正则系数的岭回归。独立留出报告原始分钟/角度基线及周期模型的修正量 MAE。修正角归一至 [0,360)，跨正北两侧保持连续。
 
+### 换灯臂后的段级签发口径
+
+- 旧标定仍可作为拟合集；若 CSV 提供 `trip_id`（或 `趟次`），同一趟测量只能出现在 `标定` 或 `留出/复测` 一种角色中，混用会拒绝计算。
+- 方位段按正北居中划分为 `N/E/S/W` 四段：北段为 `[315°,360°) ∪ [0°,45°)`，所以 359° 与 1° 属于同一段。
+- 每个方位段独立汇总留出点：没有留出点为 `missing_holdout`，有任一点误差高于返校阈值为 `out_of_tolerance`；两种段内的待放样点均判为「转台返校」。只有 `qualified` 段可以签发。
+- 计算结果保存标准化参数和岭系数作为签发时模型快照。晚到复测可调用 `POST /api/runs/{run_id}/retests`，或导入同名/同 `source_key` 的完整新版 CSV；系统按旧签发模型验误差。
+- 源数据更新后，新数据中超差或缺留出点的已签发段立即进入 review 的 `invalid_segments`，旧交接 CSV 只保留其他有效段；失效段不会自动恢复，必须提交新计算、确认段结论合格并重新签发。
+- 结果和交接 CSV 含 `segment`、`segment_name`、`retest_batch`/`batch_id`（以及中文列 `方位段`、`复测批次`），列明各段留出证据对应的复测批次。未显式填写批次时，worker 用数据版本校验和生成 `DS-<checksum12>` 追溯批次。
+
 种子文件名为 `曜尺_三舱影线转台校订_2026-11-25.csv`。CSV 按下表顺序提供字段，最多 5,000 行。样本编号在同一数据版本内唯一。服务用规范化行内容的 SHA-256 对导入去重并保留实际计算所用的输入版本。
 
 | 列 | 用途 | 类型 | 范围或选项 |
@@ -74,9 +83,11 @@ API 使用 `http://127.0.0.1:19450`，接口定义为 `/openapi.json`。数据�
 | 导入数据 | `POST /api/datasets` | JSON 包含 `name` 与完整 CSV 字符串 `csv` |
 | 创建计算 | `POST /api/runs` | JSON 包含 `dataset_id`、`label`、`parameter`，返回计算 ID |
 | 取结果 | `GET /api/runs/{run_id}` | 等待 `succeeded` 或 `failed`，完成后附加 `/csv` 下载结果 |
-| 查业务交接建议 | `GET /api/domain/shadow-stencil/{run_id}` | 返回项目专用的工位、样本或处置摘要 |
-| 签审 | `POST /api/runs/{run_id}/review` | JSON 包含 `decision`、`samples`、`note` |
-| 下载交接单 | `GET /api/runs/{run_id}/handoff.csv` | 签发后可下载，包含选中样本与交接记录 |
+| 查业务交接建议 | `GET /api/domain/shadow-stencil/{run_id}` | 返回项目专用的工位、样本、方位段或处置摘要 |
+| 查段核验 | `GET /api/domain/segments/{run_id}` | 返回各方位段留出误差、状态和复测批次 |
+| 晚到复测 | `POST /api/runs/{run_id}/retests` | JSON 可含 `records`/`rows`/`csv` 与可选 `batch_id`，按签发时模型快照验误差 |
+| 签审 | `POST /api/runs/{run_id}/review` | JSON 包含 `decision`、`samples`、`note`，也可带 `segments` |
+| 下载交接单 | `GET /api/runs/{run_id}/handoff.csv` | 签发后可下载；源数据更新后自动过滤已失效段，另有 JSON 版 `/handoff` |
 | 查审计 | `GET /api/audit` | 最近 100 条业务变更 |
 
 可用 Python 标准库解析登录返回的 JWT：

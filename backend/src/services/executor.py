@@ -42,8 +42,17 @@ def claim():
         run.lease = new_id()
         run.started_at = utcnow()
         run.attempts += 1
-        dataset = db.get(Dataset, run.dataset_id)
-        return run.id, run.lease, run.parameter, dataset.rows
+        source_dataset = db.get(Dataset, run.dataset_id)
+        default_batch = f"DS-{source_dataset.checksum[:12]}" if source_dataset else None
+        job_rows = []
+        for row in source_dataset.rows:
+            item = dict(row)
+            # 未显式给批次时，用数据版本校验和作为该批留出记录的追溯批次；
+            # 只补留出/复测，避免同一默认趟次同时出现拟合和留出角色。
+            if default_batch and item.get("split") in ("留出", "复测") and not item.get("batch_id"):
+                item["batch_id"] = default_batch
+            job_rows.append(item)
+        return run.id, run.lease, run.parameter, job_rows
 
 
 def verify_result(result):

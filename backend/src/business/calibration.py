@@ -1,3 +1,4 @@
+import numpy as np
 from sklearn.linear_model import Ridge
 from sklearn.metrics import mean_absolute_error
 from sklearn.pipeline import make_pipeline
@@ -15,3 +16,19 @@ def fit(calibration, holdout, periodic):
     model.fit([features(point, periodic) for point in calibration], targets)
     predictions = model.predict([features(point, periodic) for point in holdout])
     return model, float(mean_absolute_error(holdout_targets, predictions))
+
+
+def model_snapshot(model, periodic):
+    """提取可独立验误差的冻结模型参数。"""
+    scaler = model.named_steps["standardscaler"]
+    ridge = model.named_steps["ridge"]
+    return {
+        "version": 1,
+        "periodic": bool(periodic),
+        "alpha": 0.35,
+        "feature_count": int(len(scaler.mean_)),
+        "mean": [float(x) for x in np.asarray(scaler.mean_).tolist()],
+        "scale": [float(x) for x in np.asarray(scaler.scale_).tolist()],
+        "coef": [float(x) for x in np.asarray(ridge.coef_).tolist()],
+        "intercept": float(ridge.intercept_),
+    }

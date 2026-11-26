@@ -15,4 +15,6 @@ class Review(Base):
     samples: Mapped[list] = mapped_column(JSON)
     note: Mapped[str] = mapped_column(Text)
     reviewer: Mapped[str] = mapped_column(String(160))
+    segment_reports: Mapped[dict | list | None] = mapped_column(JSON, nullable=True)
+    invalid_segments: Mapped[list] = mapped_column(JSON, default=list)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
